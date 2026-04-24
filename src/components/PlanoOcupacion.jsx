@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function PlanoOcupacion() {
+function PlanoOcupacion({ onOpenModal }) {
   const [startDate, setStartDate] = useState(new Date(2026, 3, 24));
   const labels = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
   
@@ -42,7 +42,9 @@ function PlanoOcupacion() {
   return (
     <div className="panel occupation-panel">
       <div className="panel-header occupation-topbar">
-        <button className="create-reservation">+ Crear Reserva</button>
+        <button className="create-reservation" onClick={onOpenModal}>
+          + Crear Reserva
+        </button>
 
         <button
           className="today-pill"
