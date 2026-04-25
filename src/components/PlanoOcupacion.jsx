@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function PlanoOcupacion({ onOpenModal, reservas = [] }) {
+function PlanoOcupacion({ onOpenModal, reservas = [], habitaciones = [] }) {
   const [startDate, setStartDate] = useState(new Date(2026, 3, 24)); // 24 de Abril
   const labels = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
   
@@ -14,25 +14,6 @@ function PlanoOcupacion({ onOpenModal, reservas = [] }) {
     const newDate = new Date(e.target.value);
     setStartDate(newDate);
   };
-
-  const habitaciones = [
-    { id: "101", nombre: "Hab. Triple 101" },
-    { id: "102", nombre: "Hab. Twin 102" },
-    { id: "103", nombre: "Hab. Doble 103" },
-    { id: "104", nombre: "Hab. Triple 104" },
-    { id: "105", nombre: "Hab. Triple 105" },
-    { id: "106", nombre: "Hab. Twin 106" },
-    { id: "107", nombre: "Hab. Doble 107" },
-    { id: "108", nombre: "Hab. Triple 108" },
-    { id: "201", nombre: "Hab. Quíntuple 201" },
-    { id: "202", nombre: "Hab. Triple 202" },
-    { id: "203", nombre: "Hab. Cuádruple 203" },
-    { id: "204", nombre: "Hab. Cuádruple 204" },
-    { id: "205", nombre: "Hab. Quíntuple 205" },
-    { id: "206", nombre: "Hab. Triple 206" },
-    { id: "207", nombre: "Hab. Quíntuple 207" },
-    { id: "209", nombre: "Hab. Cuádruple 208" },
-  ];
 
   return (
     <div className="panel occupation-panel">
@@ -82,7 +63,8 @@ function PlanoOcupacion({ onOpenModal, reservas = [] }) {
               {fechas.map((fechaCelda, cellIndex) => {
                 // BUSCAR RESERVA PARA ESTA HABITACIÓN Y ESTA FECHA ESPECÍFICA
                 const reservaEnEstaFecha = reservas.find(res => {
-                  if (res.habs !== room.id && res.habitacion !== room.id) return false;
+                  const habitacionReserva = res.habs || res.habitacion;
+                  if (habitacionReserva !== room.id) return false;
                   
                   const inicio = new Date(res.checkIn + "T00:00:00");
                   const fin = new Date(res.checkOut + "T00:00:00");

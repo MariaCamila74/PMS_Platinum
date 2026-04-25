@@ -1,9 +1,20 @@
-function Sidebar({ activeItem = "dashboard", onSelect = () => {} }) {
+function Sidebar({ activeItem = "dashboard", onSelect = () => {}, currentProperty, properties, onPropertyChange }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
-        <h2>Hotel Platimun</h2>
+        <h2>{currentProperty?.name || "Hotel Platimun"}</h2>
         <p>Sistema PMS</p>
+        <div className="property-selector">
+          <select 
+            value={currentProperty?.id || ""} 
+            onChange={(e) => onPropertyChange(properties.find(p => p.id === parseInt(e.target.value)))}
+            className="property-select"
+          >
+            {properties.map(prop => (
+              <option key={prop.id} value={prop.id}>{prop.name}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <nav className="sidebar-menu">
@@ -77,6 +88,41 @@ function Sidebar({ activeItem = "dashboard", onSelect = () => {} }) {
           }}
         >
           Facturación
+        </a>
+
+        <span className="menu-label">Administración</span>
+
+        <a 
+          href="#" 
+          className={`menu-item${activeItem === "propiedades" ? " active" : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelect("propiedades");
+          }}
+        >
+          Propiedades
+        </a>
+
+        <a 
+          href="#" 
+          className={`menu-item${activeItem === "usuarios" ? " active" : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelect("usuarios");
+          }}
+        >
+          Usuarios
+        </a>
+
+        <a 
+          href="#" 
+          className={`menu-item${activeItem === "configuraciones" ? " active" : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelect("configuraciones");
+          }}
+        >
+          Configuraciones
         </a>
       </nav>
 

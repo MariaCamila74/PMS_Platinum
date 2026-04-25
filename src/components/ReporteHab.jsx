@@ -1,22 +1,40 @@
-function ReporteHab() {
-  const habitaciones = [
-    { numero: "101", estado: "Disponible", clase: "free" },
-    { numero: "102", estado: "Ocupada", clase: "busy" },
-    { numero: "103", estado: "Limpieza", clase: "clean" },
-    { numero: "104", estado: "Mantenimiento", clase: "fix" },
-    { numero: "105", estado: "Disponible", clase: "free" },
-    { numero: "106", estado: "Ocupada", clase: "busy" },
-    { numero: "107", estado: "Disponible", clase: "free" },
-    { numero: "108", estado: "Ocupada", clase: "busy" },
-    { numero: "201", estado: "Disponible", clase: "free" },
-    { numero: "202", estado: "Limpieza", clase: "clean" },
-    { numero: "203", estado: "Ocupada", clase: "busy" },
-    { numero: "204", estado: "Disponible", clase: "free" },
-    { numero: "205", estado: "Mantenimiento", clase: "fix" },
-    { numero: "206", estado: "Disponible", clase: "free" },
-    { numero: "207", estado: "Ocupada", clase: "busy" },
-    { numero: "208", estado: "Disponible", clase: "free" },
-  ];
+function ReporteHab({ habitaciones = [], reservas = [] }) {
+  const today = new Date().toISOString().split('T')[0];
+  
+  const habitacionesConEstado = habitaciones.map(room => {
+    // Verificar si la habitación está reservada para hoy
+    const reservaHoy = reservas.find(res => 
+      (res.habs === room.id || res.habitacion === room.id) &&
+      res.checkIn <= today && res.checkOut > today
+    );
+    
+    let estado = "Disponible";
+    let clase = "free";
+    
+    if (reservaHoy) {
+      estado = "Ocupada";
+      clase = "busy";
+    } else {
+      // Simular otros estados para demostración
+      const estadosPosibles = ["Disponible", "Limpieza", "Mantenimiento"];
+      const clasesPosibles = ["free", "clean", "fix"];
+      const randomIndex = Math.floor(Math.random() * estadosPosibles.length);
+      estado = estadosPosibles[randomIndex];
+      clase = clasesPosibles[randomIndex];
+    }
+    
+    return {
+      numero: room.id,
+      nombre: room.nombre,
+      estado,
+      clase
+    };
+  });
+
+  const totalHabitaciones = habitacionesConEstado.length;
+  const disponibles = habitacionesConEstado.filter(h => h.estado === "Disponible").length;
+  const ocupadas = habitacionesConEstado.filter(h => h.estado === "Ocupada").length;
+  const operacion = habitacionesConEstado.filter(h => h.estado !== "Disponible").length;
 
   return (
     <div className="panel">
@@ -37,7 +55,7 @@ function ReporteHab() {
       </div>
 
       <div className="rooms-grid-premium">
-        {habitaciones.map((room, index) => (
+        {habitacionesConEstado.map((room, index) => (
           <div key={index} className={`room-card ${room.clase}`}>
             <h4>{room.numero}</h4>
             <p>{room.estado}</p>
@@ -47,22 +65,22 @@ function ReporteHab() {
 
       <div className="summary-box">
         <div className="summary-item">
-          <strong>16</strong>
+          <strong>{totalHabitaciones}</strong>
           <span>Total</span>
         </div>
 
         <div className="summary-item">
-          <strong>7</strong>
+          <strong>{disponibles}</strong>
           <span>Disponibles</span>
         </div>
 
         <div className="summary-item">
-          <strong>5</strong>
+          <strong>{ocupadas}</strong>
           <span>Ocupadas</span>
         </div>
 
         <div className="summary-item">
-          <strong>4</strong>
+          <strong>{operacion}</strong>
           <span>Operación</span>
         </div>
       </div>

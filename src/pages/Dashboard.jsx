@@ -7,11 +7,16 @@ import PlanoOcupacion from "../components/PlanoOcupacion";
 import PaymentsList from "../components/PaymentsList";
 import PropertiesList from "../components/PropertiesList";
 import ModalReserva from "../components/ModalReserva";
+import Propiedades from "../components/Propiedades";
+import Usuarios from "../components/Usuarios";
+import Configuraciones from "../components/Configuraciones";
 
-function Dashboard() {
+function Dashboard({ user, onLogout, properties, setProperties, currentProperty, setCurrentProperty, users, setUsers }) {
   const [activeItem, setActiveItem] = useState("dashboard");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+
+  const activeProperty = properties.find(prop => prop.id === currentProperty?.id) || currentProperty;
 
   // --- ESTADOS PARA CONTROLAR MODALES ---
   const [isCajaModalOpen, setIsCajaModalOpen] = useState(false);
@@ -47,6 +52,14 @@ function Dashboard() {
       pendientes: 4 
     };
   }, [listaReservas, movimientos]);
+
+  const today = new Date().toISOString().split("T")[0];
+  const resumenGeneral = {
+    checkInsHoy: listaReservas.filter(res => res.checkIn === today).length,
+    checkOutsHoy: listaReservas.filter(res => res.checkOut === today).length,
+    reservasNuevas: listaReservas.length,
+    pendientes: stats.pendientes,
+  };
 
   // --- FILTRO DE BÚSQUEDA ---
   const filteredHuespedes = listaReservas.filter(res => 
@@ -207,7 +220,7 @@ function Dashboard() {
   );
 
   const renderMainPanel = () => {
-    if (activeItem === "plano") return <PlanoOcupacion onOpenModal={() => setIsModalOpen(true)} reservas={listaReservas} />;
+    if (activeItem === "plano") return <PlanoOcupacion onOpenModal={() => setIsModalOpen(true)} reservas={listaReservas} habitaciones={activeProperty?.rooms || []} />;
     
     if (activeItem === "reservas") return (
       <div className="panel">
@@ -268,17 +281,26 @@ function Dashboard() {
     );
 
     if (activeItem === "huespedes") return renderHuespedes();
-    return <ReporteHab onOpenModal={() => setIsModalOpen(true)} reservas={listaReservas} />;
+    if (activeItem === "propiedades") return <Propiedades properties={properties} setProperties={setProperties} currentProperty={currentProperty} setCurrentProperty={setCurrentProperty} />;
+    if (activeItem === "usuarios") return <Usuarios users={users} setUsers={setUsers} />;
+    if (activeItem === "configuraciones") return <Configuraciones user={user} users={users} setUsers={setUsers} />;
+    return <ReporteHab onOpenModal={() => setIsModalOpen(true)} reservas={listaReservas} habitaciones={currentProperty?.rooms || []} />;
   };
 
   return (
     <div className="layout">
-      <Sidebar activeItem={activeItem} onSelect={setActiveItem} />
+      <Sidebar
+        activeItem={activeItem}
+        onSelect={setActiveItem}
+        currentProperty={currentProperty}
+        properties={properties}
+        onPropertyChange={setCurrentProperty}
+      />
 
       <main className="layout-main">
         <div className="navbar-container" style={{padding: '20px', background: '#fff', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
             <div>
-                <h1 style={{fontSize: '1.5rem', margin: 0}}>{activeItem === "dashboard" ? "Dashboard PMS" : activeItem.toUpperCase()}</h1>
+                <h1 style={{fontSize: '1.5rem', margin: 0}}>{activeItem === "dashboard" ? `Dashboard - ${currentProperty?.name || "Hotel Platimun"}` : activeItem.toUpperCase()}</h1>
                 <small style={{color: '#999'}}>24 Abril 2026</small>
             </div>
             <div style={{display: 'flex', gap: '15px', alignItems: 'center'}}>
@@ -293,34 +315,68 @@ function Dashboard() {
                     style={{padding: '10px 20px', borderRadius: '25px', border: '1px solid #eee', width: '300px'}}
                 />
                 <button className="btn-primary" onClick={() => setIsModalOpen(true)} style={{backgroundColor: '#003399', color: '#fff', padding: '10px 25px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: 'bold'}}>+ Nueva Reserva</button>
+                <button onClick={onLogout} className="main-btn" style={{padding: '10px 20px', borderRadius: '12px'}}>Cerrar sesión</button>
             </div>
         </div>
 
         <section className="content" style={{padding: '20px'}}>
           {activeItem === "dashboard" && (
-            <div className="kpi-grid" style={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '25px'}}>
-                <div className="kpi-card" style={{background: '#fff', padding: '20px', borderRadius: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'}}>
-                    <small style={{color: '#666'}}>Ocupación</small>
-                    <h2 style={{fontSize: '2rem', margin: '10px 0'}}>{stats.porcentajeOcupacion}%</h2>
+            <>
+              <div className="kpi-grid" style={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '25px'}}>
+                  <div className="kpi-card" style={{background: '#fff', padding: '20px', borderRadius: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'}}>
+                      <small style={{color: '#666'}}>Ocupación</small>
+                      <h2 style={{fontSize: '2rem', margin: '10px 0'}}>{stats.porcentajeOcupacion}%</h2>
+                  </div>
+                  <div className="kpi-card" style={{background: '#fff', padding: '20px', borderRadius: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'}}>
+                      <small style={{color: '#666'}}>Reservas Hoy</small>
+                      <h2 style={{fontSize: '2rem', margin: '10px 0'}}>{stats.reservasHoy}</h2>
+                  </div>
+                  <div className="kpi-card" style={{background: '#fff', padding: '20px', borderRadius: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'}}>
+                      <small style={{color: '#666'}}>Ingresos</small>
+                      <h2 style={{fontSize: '2rem', margin: '10px 0'}}>{stats.ingresosTexto}</h2>
+                  </div>
+                  <div className="kpi-card" style={{background: '#fff', padding: '20px', borderRadius: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'}}>
+                      <small style={{color: '#666'}}>Pendientes</small>
+                      <h2 style={{fontSize: '2rem', margin: '10px 0'}}>{stats.pendientes}</h2>
+                  </div>
+              </div>
+
+              <section className="grid-2-1">
+                <ReporteHab onOpenModal={() => setIsModalOpen(true)} reservas={listaReservas} />
+                <div className="panel-stack">
+                  <PaymentsList />
+
+                  <div className="panel">
+                    <h3 className="panel-title">Resumen General</h3>
+                    <div className="list-item" style={{padding:'18px 0'}}>
+                      <span>Check-ins hoy</span>
+                      <strong>{resumenGeneral.checkInsHoy}</strong>
+                    </div>
+                    <div className="list-item" style={{padding:'18px 0'}}>
+                      <span>Check-outs hoy</span>
+                      <strong>{resumenGeneral.checkOutsHoy}</strong>
+                    </div>
+                    <div className="list-item" style={{padding:'18px 0'}}>
+                      <span>Reservas nuevas</span>
+                      <strong>{resumenGeneral.reservasNuevas}</strong>
+                    </div>
+                    <div className="list-item" style={{padding:'18px 0', borderBottom:'none'}}>
+                      <span>Pendientes</span>
+                      <strong>{resumenGeneral.pendientes}</strong>
+                    </div>
+                  </div>
                 </div>
-                <div className="kpi-card" style={{background: '#fff', padding: '20px', borderRadius: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'}}>
-                    <small style={{color: '#666'}}>Reservas Hoy</small>
-                    <h2 style={{fontSize: '2rem', margin: '10px 0'}}>{stats.reservasHoy}</h2>
-                </div>
-                <div className="kpi-card" style={{background: '#fff', padding: '20px', borderRadius: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'}}>
-                    <small style={{color: '#666'}}>Ingresos</small>
-                    <h2 style={{fontSize: '2rem', margin: '10px 0'}}>{stats.ingresosTexto}</h2>
-                </div>
-                <div className="kpi-card" style={{background: '#fff', padding: '20px', borderRadius: '15px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'}}>
-                    <small style={{color: '#666'}}>Pendientes</small>
-                    <h2 style={{fontSize: '2rem', margin: '10px 0'}}>{stats.pendientes}</h2>
-                </div>
-            </div>
+              </section>
+
+              <PropertiesList properties={properties} />
+            </>
           )}
-          
-          <section className={activeItem !== "dashboard" ? "panel-unico" : "grid-2-1"}>
-            {renderMainPanel()}
-          </section>
+
+          {activeItem !== "dashboard" && (
+            <section className="panel-unico">
+              {renderMainPanel()}
+            </section>
+          )}
         </section>
       </main>
 
