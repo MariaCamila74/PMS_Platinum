@@ -2,7 +2,7 @@ function Sidebar({ activeItem = "dashboard", onSelect = () => {} }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
-        <h2>Hotel Palma</h2>
+        <h2>Hotel Platimun</h2>
         <p>Sistema PMS</p>
       </div>
 
@@ -22,11 +22,25 @@ function Sidebar({ activeItem = "dashboard", onSelect = () => {} }) {
 
         <span className="menu-label">Operaciones</span>
 
-        <a href="#" className="menu-item">
+        <a
+          href="#"
+          className={`menu-item${activeItem === "huespedes" ? " active" : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelect("huespedes");
+          }}
+        >
           Huéspedes
         </a>
 
-        <a href="#" className="menu-item">
+        <a 
+          href="#" 
+          className={`menu-item${activeItem === "reservas" ? " active" : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelect("reservas");
+          }}
+        >
           Reservas
         </a>
 
@@ -43,12 +57,26 @@ function Sidebar({ activeItem = "dashboard", onSelect = () => {} }) {
 
         <span className="menu-label">Finanzas</span>
 
-        <a href="#" className="menu-item">
-          Pagos
+        <a 
+        href="#" 
+        className={`menu-item${activeItem === "caja" ? " active" : ""}`}
+        onClick={(e) => {
+          e.preventDefault();
+          onSelect("caja");
+        }}
+        >
+          Caja diaria
         </a>
 
-        <a href="#" className="menu-item">
-          Facturas
+        <a 
+          href="#" 
+          className={`menu-item${activeItem === "facturas" ? " active" : ""}`}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelect("facturas");
+          }}
+        >
+          Facturación
         </a>
       </nav>
 

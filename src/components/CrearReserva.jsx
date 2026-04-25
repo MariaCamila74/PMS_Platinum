@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function CrearReserva({ onSuccess }) {
+function CrearReserva({ onSuccess, onSave }) { // <-- Añadimos onSave
   const [formData, setFormData] = useState({
     habitacion: "",
     huésped: "",
@@ -24,161 +24,67 @@ function CrearReserva({ onSuccess }) {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
+    setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log("Reserva creada:", formData);
+    
+    // 1. Enviamos los datos al Dashboard a través de la prop onSave
+    if (onSave) {
+        onSave({
+            cliente: formData.huésped,
+            habs: formData.habitacion,
+            email: formData.email,
+            tel: formData.teléfono,
+            checkIn: formData.checkIn,
+            checkOut: formData.checkOut,
+            total: 150000 // Valor por defecto para que no salga en 0
+        });
+    }
+
     alert("Reserva creada exitosamente");
-    setFormData({
-      habitacion: "",
-      huésped: "",
-      email: "",
-      teléfono: "",
-      checkIn: "",
-      checkOut: "",
-      notas: "",
-    });
-    if (onSuccess) onSuccess();
+    if (onSuccess) onSuccess(); // Esto cierra el modal
   };
 
   return (
     <div className="panel crear-reserva-panel">
-      <h3 className="panel-title">Crear Nueva Reserva</h3>
-      <p className="panel-subtitle">Completa los datos para registrar una nueva reserva</p>
-
       <form onSubmit={handleSubmit} className="reserva-form">
         <div className="form-row">
           <div className="form-group">
-            <label htmlFor="habitacion">Habitación *</label>
-            <select
-              id="habitacion"
-              name="habitacion"
-              value={formData.habitacion}
-              onChange={handleInputChange}
-              required
-              className="form-input"
-            >
-              <option value="">Selecciona una habitación</option>
-              {habitaciones.map((hab) => (
-                <option key={hab.id} value={hab.id}>
-                  {hab.nombre}
-                </option>
-              ))}
+            <label>Habitación *</label>
+            <select name="habitacion" value={formData.habitacion} onChange={handleInputChange} required className="form-input">
+              <option value="">Selecciona...</option>
+              {habitaciones.map((hab) => <option key={hab.id} value={hab.id}>{hab.nombre}</option>)}
             </select>
           </div>
-
           <div className="form-group">
-            <label htmlFor="huésped">Nombre del Huésped *</label>
-            <input
-              id="huésped"
-              type="text"
-              name="huésped"
-              value={formData.huésped}
-              onChange={handleInputChange}
-              placeholder="Ej: María García"
-              required
-              className="form-input"
-            />
+            <label>Nombre del Huésped *</label>
+            <input type="text" name="huésped" value={formData.huésped} onChange={handleInputChange} required className="form-input" />
           </div>
         </div>
-
         <div className="form-row">
           <div className="form-group">
-            <label htmlFor="email">Email *</label>
-            <input
-              id="email"
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              placeholder="correo@ejemplo.com"
-              required
-              className="form-input"
-            />
+            <label>Email *</label>
+            <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="form-input" />
           </div>
-
           <div className="form-group">
-            <label htmlFor="teléfono">Teléfono *</label>
-            <input
-              id="teléfono"
-              type="tel"
-              name="teléfono"
-              value={formData.teléfono}
-              onChange={handleInputChange}
-              placeholder="+57 300 000 0000"
-              required
-              className="form-input"
-            />
+            <label>Teléfono *</label>
+            <input type="tel" name="teléfono" value={formData.teléfono} onChange={handleInputChange} required className="form-input" />
           </div>
         </div>
-
         <div className="form-row">
           <div className="form-group">
-            <label htmlFor="checkIn">Check-In *</label>
-            <input
-              id="checkIn"
-              type="date"
-              name="checkIn"
-              value={formData.checkIn}
-              onChange={handleInputChange}
-              required
-              className="form-input"
-            />
+            <label>Check-In *</label>
+            <input type="date" name="checkIn" value={formData.checkIn} onChange={handleInputChange} required className="form-input" />
           </div>
-
           <div className="form-group">
-            <label htmlFor="checkOut">Check-Out *</label>
-            <input
-              id="checkOut"
-              type="date"
-              name="checkOut"
-              value={formData.checkOut}
-              onChange={handleInputChange}
-              required
-              className="form-input"
-            />
+            <label>Check-Out *</label>
+            <input type="date" name="checkOut" value={formData.checkOut} onChange={handleInputChange} required className="form-input" />
           </div>
         </div>
-
-        <div className="form-group">
-          <label htmlFor="notas">Notas Especiales</label>
-          <textarea
-            id="notas"
-            name="notas"
-            value={formData.notas}
-            onChange={handleInputChange}
-            placeholder="Notas adicionales sobre la reserva..."
-            rows="4"
-            className="form-input"
-          ></textarea>
-        </div>
-
-        <div className="form-actions">
-          <button type="submit" className="main-btn">
-            Crear Reserva
-          </button>
-          <button
-            type="reset"
-            className="btn-secondary"
-            onClick={() =>
-              setFormData({
-                habitacion: "",
-                huésped: "",
-                email: "",
-                teléfono: "",
-                checkIn: "",
-                checkOut: "",
-                notas: "",
-              })
-            }
-          >
-            Limpiar
-          </button>
+        <div className="form-actions" style={{marginTop: '20px'}}>
+          <button type="submit" className="main-btn" style={{background: '#000', color: '#fff', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer'}}>Crear Reserva</button>
         </div>
       </form>
     </div>
