@@ -16,6 +16,9 @@ namespace PMS.Api.Models
         public string Email { get; set; } = string.Empty;
         public string Telefono { get; set; } = string.Empty;
         public string Habs { get; set; } = string.Empty;
+        public string DocumentoIdentidad { get; set; } = string.Empty;
+        public string Pais { get; set; } = string.Empty;
+        public string Idioma { get; set; } = string.Empty;
         public int Noches { get; set; }
         public int Adultos { get; set; }
         public int Menores { get; set; }

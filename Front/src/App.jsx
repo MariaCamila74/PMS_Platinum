@@ -14,77 +14,118 @@ function App() {
     }
   });
 
-  const defaultProperties = [
-    {
-      id: 1,
-      name: "Hotel Platimun Medellín",
-      address: "Carrera 43 # 7-50, Medellín",
-      rooms: [
-        { id: "101", nombre: "Hab. Triple 101", tipo: "Suite Ejecutiva", estado: "disponible" },
-        { id: "102", nombre: "Hab. Twin 102", tipo: "Habitación Doble", estado: "disponible" },
-        { id: "103", nombre: "Hab. Doble 103", tipo: "Habitación Doble", estado: "disponible" },
-        { id: "104", nombre: "Hab. Triple 104", tipo: "Suite Ejecutiva", estado: "disponible" },
-        { id: "105", nombre: "Hab. Triple 105", tipo: "Suite Ejecutiva", estado: "disponible" },
-        { id: "106", nombre: "Hab. Twin 106", tipo: "Habitación Doble", estado: "disponible" },
-        { id: "107", nombre: "Hab. Doble 107", tipo: "Habitación Doble", estado: "disponible" },
-        { id: "108", nombre: "Hab. Triple 108", tipo: "Suite Ejecutiva", estado: "disponible" },
-        { id: "109", nombre: "Hab. Nueva 109", tipo: "Habitación Doble", estado: "disponible" },
-        { id: "201", nombre: "Hab. Quíntuple 201", tipo: "Habitación Familiar", estado: "disponible" },
-        { id: "202", nombre: "Hab. Triple 202", tipo: "Suite Ejecutiva", estado: "disponible" },
-        { id: "203", nombre: "Hab. Cuádruple 203", tipo: "Habitación Familiar", estado: "disponible" },
-        { id: "204", nombre: "Hab. Cuádruple 204", tipo: "Habitación Familiar", estado: "disponible" },
-        { id: "205", nombre: "Hab. Quíntuple 205", tipo: "Habitación Familiar", estado: "disponible" },
-        { id: "206", nombre: "Hab. Triple 206", tipo: "Suite Ejecutiva", estado: "disponible" },
-        { id: "207", nombre: "Hab. Quíntuple 207", tipo: "Habitación Familiar", estado: "disponible" },
-        { id: "208", nombre: "Hab. Cuádruple 208", tipo: "Habitación Familiar", estado: "disponible" },
-      ],
-      roomTypes: [
-        { id: 1, name: "Suite Ejecutiva", capacity: 3, price: 150000 },
-        { id: 2, name: "Habitación Doble", capacity: 2, price: 120000 },
-        { id: 3, name: "Habitación Individual", capacity: 1, price: 80000 },
-        { id: 4, name: "Habitación Familiar", capacity: 5, price: 200000 }
-      ]
-    }
-  ];
+  const [properties, setProperties] = useState([]);
+  const [currentProperty, setCurrentProperty] = useState(null);
+  const [users, setUsers] = useState([]);
 
-  const [properties, setProperties] = useState(() => {
-    const stored = localStorage.getItem("pms-properties");
-    return stored ? JSON.parse(stored) : defaultProperties;
-  });
+  const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-  const [currentProperty, setCurrentProperty] = useState(() => {
-    const stored = localStorage.getItem("pms-current-property");
-    return stored ? JSON.parse(stored) : defaultProperties[0];
-  });
+  const defaultAdmin = {
+    id: 1,
+    name: "Administrador",
+    email: "admin@pms.com",
+    password: "1234",
+    role: "administrador",
+    permissions: {
+      dashboard: true,
+      huespedes: true,
+      reservas: true,
+      plano: true,
+      caja: true,
+      facturas: true,
+      propiedades: true,
+      usuarios: true,
+      configuraciones: true
+    },
+    createdAt: new Date().toISOString()
+  };
 
-  // --- CORRECCIÓN CRÍTICA AQUÍ ---
-  const [users, setUsers] = useState(() => {
-    const defaultAdmin = {
-      id: 1,
-      name: "Administrador",
-      email: "admin@hotelpms.com",
-      password: "1234",
-      role: "administrador",
-      permissions: {
-        dashboard: true, huespedes: true, reservas: true, plano: true, caja: true,
-        facturas: true, propiedades: true, usuarios: true, configuraciones: true
-      },
-      createdAt: new Date().toISOString()
-    };
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/usuarios`);
+        if (!response.ok) throw new Error("No users");
 
-    try {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setUsers(data);
+          return;
+        }
+      } catch (error) {
+        console.warn("No se pudo cargar usuarios desde el API:", error);
+      }
+
       const stored = localStorage.getItem("pms-users");
       let parsedUsers = stored ? JSON.parse(stored) : [];
-      
       if (!Array.isArray(parsedUsers)) parsedUsers = [];
-
-      // Forzamos que el admin siempre esté en la lista para el Login
       const otherUsers = parsedUsers.filter(u => u.email !== defaultAdmin.email);
-      return [defaultAdmin, ...otherUsers]; 
-    } catch (e) {
-      return [defaultAdmin];
-    }
-  });
+      setUsers([defaultAdmin, ...otherUsers]);
+    };
+
+    fetchUsers();
+  }, []);
+
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/propiedades`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          const normalized = data.map(property => ({
+            ...property,
+            id: property.idPropiedad || property.IdPropiedad || property.id,
+            name: property.nombre || property.Nombre,
+            address: property.direccion || property.Direccion,
+            rooms: property.habitaciones || []
+          }));
+
+          setProperties(normalized);
+          if (!currentProperty && normalized.length > 0) {
+            setCurrentProperty(normalized[0]);
+          }
+        }
+      } catch (error) {
+        console.warn("No se pudo cargar propiedades desde el API:", error);
+      }
+    };
+
+    fetchProperties();
+  }, []);
+
+  useEffect(() => {
+    const fetchRooms = async () => {
+      if (!currentProperty?.id) return;
+      if (currentProperty.rooms && currentProperty.rooms.length > 0) return;
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/habitaciones?idPropiedad=${currentProperty.id}`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!Array.isArray(data)) return;
+
+        const rooms = data.map(room => ({
+          ...room,
+          id: room.idHabitacion || room.IdHabitacion || room.id || room.Numero,
+          numero: room.numero || room.Numero || room.id || room.numero,
+          piso: room.piso || room.Piso || "1",
+          tipo: room.tipo || room.Tipo || "",
+          estadoActual: room.estadoActual || room.EstadoActual || "Disponible",
+          Activa: room.activa || room.Activa || true
+        }));
+
+        const updatedProperties = properties.map(prop =>
+          prop.id === currentProperty.id ? { ...prop, rooms } : prop
+        );
+        setProperties(updatedProperties);
+        setCurrentProperty(prev => prev ? { ...prev, rooms } : prev);
+      } catch (error) {
+        console.warn("No se pudieron cargar habitaciones desde el API:", error);
+      }
+    };
+
+    fetchRooms();
+  }, [API_BASE_URL, currentProperty, properties]);
 
   // --- Persistencia ---
   useEffect(() => {
@@ -94,14 +135,6 @@ function App() {
   useEffect(() => {
     localStorage.setItem("pms-users", JSON.stringify(users));
   }, [users]);
-
-  useEffect(() => {
-    localStorage.setItem("pms-properties", JSON.stringify(properties));
-  }, [properties]);
-
-  useEffect(() => {
-    localStorage.setItem("pms-current-property", JSON.stringify(currentProperty));
-  }, [currentProperty]);
 
   return user ? (
     <Dashboard

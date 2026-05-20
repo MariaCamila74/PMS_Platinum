@@ -23,41 +23,21 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
   const [isFacturaModalOpen, setIsFacturaModalOpen] = useState(false);
   const [isCierreModalOpen, setIsCierreModalOpen] = useState(false);
   const [reservaSeleccionada, setReservaSeleccionada] = useState(null);
+  const [presetRoom, setPresetRoom] = useState(null);
 
   // --- ESTADOS DE DATOS ---
-  const [listaReservas, setListaReservas] = useState(() => {
-    const stored = localStorage.getItem("pms-reservas");
-    return stored ? JSON.parse(stored) : [
-      { id: 1, cliente: "Juan Pérez", noches: 3, habs: "101", adultos: 2, menores: 1, precioNoche: 150000, total: 450000, email: "juan@perez.com", telefono: "3001234567", checkIn: "2026-04-24", checkOut: "2026-04-27" },
-    ];
-  });
+  const [listaReservas, setListaReservas] = useState([]);
+  const [listaHuespedes, setListaHuespedes] = useState([]);
 
   const [movimientos, setMovimientos] = useState(() => {
     const stored = localStorage.getItem("pms-movimientos");
-    return stored ? JSON.parse(stored) : [
-      { id: 1, desc: "Hospedaje R-1234 - Juan Pérez", tipo: "Ingreso", metodo: "Transferencia", valor: 450000, hora: "10:30 AM" },
-      { id: 2, desc: "Compra Insumos Aseo", tipo: "Egreso", metodo: "Efectivo", valor: 45000, hora: "11:15 AM" },
-    ];
+    return stored ? JSON.parse(stored) : [];
   });
 
   const [facturasGeneradas, setFacturasGeneradas] = useState(() => {
     const stored = localStorage.getItem("pms-facturas");
-    return stored ? JSON.parse(stored) : [
-      { id: 1, cliente: "Juan Pérez", nit: "123123", numFactura: "FAC-001", metodo: "Transferencia", valor: 450000, fecha: "2026-04-24" },
-    ];
+    return stored ? JSON.parse(stored) : [];
   });
-
-  useEffect(() => {
-    localStorage.setItem("pms-reservas", JSON.stringify(listaReservas));
-  }, [listaReservas]);
-
-  useEffect(() => {
-    localStorage.setItem("pms-movimientos", JSON.stringify(movimientos));
-  }, [movimientos]);
-
-  useEffect(() => {
-    localStorage.setItem("pms-facturas", JSON.stringify(facturasGeneradas));
-  }, [facturasGeneradas]);
 
   useEffect(() => {
     const fetchReservas = async () => {
@@ -65,10 +45,18 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
         const response = await fetch(`${API_BASE_URL}/reservas`);
         if (!response.ok) return;
         const data = await response.json();
-        if (Array.isArray(data) && data.length) {
+        if (Array.isArray(data)) {
           setListaReservas(data.map(item => ({
             ...item,
-            id: item.id || Date.now(),
+            id: item.id || item.idReserva || item.IdReserva || Date.now(),
+            cliente: item.cliente || item.Cliente || "",
+            email: item.email || item.Email || "",
+            telefono: item.telefono || item.Telefono || "",
+            habs: item.habs || item.Habs || item.Habs || "",
+            checkIn: item.checkIn?.split?.('T')[0] || item.CheckIn?.split?.('T')[0] || item.CheckIn || "",
+            checkOut: item.checkOut?.split?.('T')[0] || item.CheckOut?.split?.('T')[0] || item.CheckOut || "",
+            notas: item.notas || item.Notas || "",
+            estado: item.estado || item.Estado || ""
           })));
         }
       } catch (error) {
@@ -77,6 +65,29 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
     };
 
     fetchReservas();
+  }, [API_BASE_URL]);
+
+  useEffect(() => {
+    const fetchHuespedes = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/huespedes`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          setListaHuespedes(data.map(item => ({
+            ...item,
+            id: item.id || item.Id || item.idHuesped || item.IdHuesped || Date.now(),
+            nombre: item.nombre || item.Nombre || item.NombreCompleto || item.nombreCompleto || "",
+            email: item.email || item.Email || "",
+            telefono: item.telefono || item.Telefono || ""
+          })));
+        }
+      } catch (error) {
+        console.warn("No fue posible cargar huéspedes desde la API:", error);
+      }
+    };
+
+    fetchHuespedes();
   }, [API_BASE_URL]);
 
   // --- LÓGICA DE CÁLCULOS REALES (KPIs) ---
@@ -104,9 +115,11 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
   };
 
   // --- FILTRO DE BÚSQUEDA ---
-  const filteredHuespedes = listaReservas.filter(res => 
-    res.cliente.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredHuespedes = listaHuespedes.filter(h => {
+    const nombre = (h.nombre || h.Nombre || "").toString().toLowerCase();
+    const email = (h.email || h.Email || "").toString().toLowerCase();
+    return nombre.includes(searchTerm.toLowerCase()) || email.includes(searchTerm.toLowerCase());
+  });
 
   // --- FUNCIONES DE ACCIÓN ACTUALIZADAS ---
   const agregarReserva = async (nuevaReserva) => {
@@ -287,16 +300,16 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
           <tr style={{textAlign: 'left', borderBottom: '2px solid #eee', color: '#666'}}>
             <th style={{padding: '12px'}}>Nombre</th>
             <th>Contacto</th>
-            <th>Última Habitación</th>
+            <th>Teléfono</th>
             <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
           {filteredHuespedes.map(h => (
             <tr key={h.id} style={{borderBottom: '1px solid #eee'}}>
-              <td style={{padding: '12px'}}><strong>{h.cliente}</strong></td>
-              <td>{h.email || 'N/A'}<br/><small>{h.telefono || 'S/T'}</small></td>
-              <td>{h.habs}</td>
+              <td style={{padding: '12px'}}><strong>{h.nombre || h.Nombre}</strong></td>
+              <td>{(h.email || h.Email) || 'N/A'}<br/><small>{(h.telefono || h.Telefono) || 'S/T'}</small></td>
+              <td>{h.telefono || h.telefono || 'S/T'}</td>
               <td><button style={{padding: '5px 10px', borderRadius: '5px', border: '1px solid #ddd', background: '#fff', cursor: 'pointer'}}>Ver Perfil</button></td>
             </tr>
           ))}
@@ -306,7 +319,7 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
   );
 
   const renderMainPanel = () => {
-    if (activeItem === "plano") return <PlanoOcupacion onOpenModal={() => setIsModalOpen(true)} onSelectReserva={(res) => {setReservaSeleccionada(res); setIsModalOpen(true);}} reservas={listaReservas} habitaciones={activeProperty?.rooms || []} />;
+    if (activeItem === "plano") return <PlanoOcupacion onOpenModal={(room) => { setReservaSeleccionada(null); setPresetRoom(room || null); setIsModalOpen(true); }} onSelectReserva={(res) => { setReservaSeleccionada(res); setPresetRoom(null); setIsModalOpen(true); }} reservas={listaReservas} habitaciones={activeProperty?.rooms || []} />;
     
     if (activeItem === "reservas") return (
       <div className="panel">
@@ -505,9 +518,16 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
         </div>
       )}
 
-      <ModalReserva isOpen={isModalOpen} onClose={() => {setIsModalOpen(false); setReservaSeleccionada(null);}} onAddReserva={agregarReserva} currentProperty={activeProperty} reservaExistente={reservaSeleccionada} />
+      <ModalReserva
+        isOpen={isModalOpen}
+        onClose={() => { setIsModalOpen(false); setReservaSeleccionada(null); setPresetRoom(null); }}
+        onAddReserva={agregarReserva}
+        currentProperty={activeProperty}
+        reservaExistente={reservaSeleccionada}
+        presetRoom={presetRoom}
+      />
     </div>
   );
-};
+}
 
 export default Dashboard;

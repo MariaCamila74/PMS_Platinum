@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using PMS.Api.Models;
+using PMS.Api.Repositories;
 
 namespace PMS.Api.Controllers
 {
@@ -6,18 +8,27 @@ namespace PMS.Api.Controllers
     [Route("huespedes")]
     public class GuestsController : ControllerBase
     {
-        [HttpPost]
-        public IActionResult CreateGuest([FromBody] object payload)
+        private readonly IGuestRepository _guestRepository;
+
+        public GuestsController(IGuestRepository guestRepository)
         {
-            // Implementar persistencia
-            return Created("/huespedes/1", payload);
+            _guestRepository = guestRepository;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateGuest([FromBody] Guest guest)
+        {
+            if (guest == null) return BadRequest();
+            var id = await _guestRepository.CreateAsync(guest);
+            guest.Id = id;
+            return CreatedAtAction(nameof(GetGuests), new { id }, guest);
         }
 
         [HttpGet]
-        public IActionResult GetGuests()
+        public async Task<IActionResult> GetGuests()
         {
-            // Implementar lectura desde BD
-            return Ok(new[] { new { Id = 1, Nombre = "Juan Pérez", Email = "juan@perez.com" } });
+            var guests = await _guestRepository.GetAllAsync();
+            return Ok(guests);
         }
     }
 }

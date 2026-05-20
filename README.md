@@ -1,90 +1,98 @@
-PMS Proyecto
+# PMS Platinum
 
-Estructura del entregable
+Aplicación de gestión hotelera con frontend en React/Vite y backend en ASP.NET Core.
 
-```
-/Front   -> Frontend (React + Vite)
-/Back    -> Backend (.NET 9 Web API + Dapper)
-/BD      -> Script DDL de la base de datos
-```
+## Descripción
 
-## Descripci�n general
+Este repositorio contiene:
 
-Este repositorio contiene una aplicación PMS que gestiona reservas, habitaciones, facturaci�n y caja diaria.
+- `Back/src/PMS.Api`: API REST en ASP.NET Core 9 usando Dapper y SQL Server.
+- `Front`: aplicación web en React + Vite para la interfaz de usuario.
+- `BD/schema.sql`: esquema de base de datos y datos iniciales.
 
-- `Front/`: aplicaci�n web React con estado local y conexi�n opcional a la API REST.
-- `Back/`: API REST en C# (.NET 9) usando Dapper para persistir reservas.
-- `BD/schema.sql`: creaci�n de tablas SQL Server para la base de datos del sistema.
+## Características principales
 
-## Requisitos previos
+- Gestión de propiedades y habitaciones
+- Persistencia real de propiedades y reservas en SQL Server
+- Usuarios y roles con un usuario administrador predefinido
+- Plan de ocupación conectado a habitaciones reales
+- CRUD de huéspedes, reservas, facturas y pagos
 
-- Node.js y npm
-- .NET SDK 9
-- SQL Server o SQL Server Express
-- Un editor de c�digo como Visual Studio Code
+## Estructura del proyecto
 
-## Paso a paso para probar toda la app
+- `Back/src/PMS.Api`
+  - Controladores: `Controllers/`
+  - Repositorios: `Repositories/`
+  - Modelos: `Models/`
+  - Configuración Dapper: `Data/DapperContext.cs`
+- `Front`
+  - Componentes React: `src/components/`
+  - Páginas: `src/pages/`
+  - Configuración Vite: `vite.config.js`
+- `BD/schema.sql`
+  - Crea tablas principales y datos iniciales, incluido el usuario admin.
+
+## Requisitos
+
+- .NET 9 SDK
+- Node.js 18+ y npm
+- SQL Server (o compatible)
+
+## Arranque rápido
 
 ### 1. Preparar la base de datos
 
-1. Abrir SQL Server Management Studio o Azure Data Studio.
-2. Crear la base de datos `PMS`.
-3. Ejecutar el script `BD/schema.sql`.
+Ejecuta `BD/schema.sql` en tu SQL Server para crear las tablas y el usuario por defecto.
 
 ### 2. Iniciar el backend
 
-1. Abrir terminal en `Back/src/PMS.Api`.
-2. Restaurar paquetes:
-
 ```powershell
 cd Back\src\PMS.Api
-dotnet restore
-```
-
-3. Ejecutar la API:
-
-```powershell
 dotnet run
 ```
 
-La API escuchar� en `http://localhost:5000`.
+El backend se expone normalmente en `http://localhost:5000`.
 
 ### 3. Iniciar el frontend
-
-1. Abrir terminal en `Front`.
-2. Instalar dependencias:
 
 ```powershell
 cd Front
 npm install
+npm run dev
 ```
 
-3. Ejecutar el servidor de desarrollo:
+Abre la URL que indique Vite, normalmente `http://localhost:5173`.
 
-```powershell
-cmd /c "npm run dev"
+## Configuración de conexión
+
+- Backend: ajusta la cadena `DefaultConnection` en `Back/src/PMS.Api/appsettings.json`.
+- Frontend: puedes usar `Front/.env` con:
+
+```text
+VITE_API_URL=http://localhost:5000
 ```
 
-4. Abrir el navegador en la URL que indique Vite, normalmente `http://localhost:5173`.
+## Credenciales por defecto
 
-### 4. Probar la aplicaci�n
+- Email: `admin@pms.com`
+- Password: `admin123`
 
-1. Iniciar sesi�n con:
-   - Usuario: `admin@hotelpms.com`
-   - Contrase�a: `1234`
-2. Crear una reserva desde el tablero.
-3. Verificar que el backend reciba la solicitud `POST /reservas`.
-4. Si el backend no est� disponible, el frontend guardar� la reserva en `localStorage`.
+## APIs importantes
 
-## Notas importantes
+- `GET /propiedades`
+- `POST /propiedades`
+- `PUT /propiedades/{id}`
+- `GET /habitaciones?idPropiedad={id}`
+- `POST /habitaciones`
+- `GET /usuarios`
+- `POST /usuarios`
 
-- El backend est� configurado para permitir CORS desde `http://localhost:5173`.
-- El frontend usa la variable `VITE_API_URL` definida en `Front/.env`.
-- Si cambia el puerto del backend, actualiza `Front/.env`.
+## Notas
 
-## Comprobaciones
+- El frontend admite un modo de fallback local si el backend no está disponible.
+- El proyecto ya incluye persistencia de propiedades y habitaciones con los campos directos `Nombre`, `Tipo`, `Capacidad` y `Precio`.
 
-- Backend: `dotnet build` en `Back/src/PMS.Api`
-- Frontend: `cmd /c "npm run build"` en `Front`
+## Mantenimiento
 
-Si necesitas, tambi�n puedo agregar endpoints adicionales a la API para hu�spedes, facturas y movimientos.
+- Para agregar nuevas entidades, actualiza primero `BD/schema.sql` y luego los modelos/repositorios en `Back`.
+- Si cambias rutas de API, ajusta `Front/src/App.jsx` y los componentes correspondientes.

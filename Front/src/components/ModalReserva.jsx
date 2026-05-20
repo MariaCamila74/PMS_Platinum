@@ -1,71 +1,82 @@
 import { useEffect, useState } from "react";
 
-const defaultRoomTypes = [
-  { name: "Suite Ejecutiva", price: 150000 },
-  { name: "Habitación Doble", price: 120000 },
-  { name: "Habitación Individual", price: 80000 },
-  { name: "Habitación Familiar", price: 200000 }
-];
-
-const defaultRooms = [
-  { id: "101", nombre: "Hab. Triple 101", tipo: "Suite Ejecutiva" },
-  { id: "102", nombre: "Hab. Twin 102", tipo: "Habitación Doble" },
-  { id: "103", nombre: "Hab. Doble 103", tipo: "Habitación Doble" }
-];
-
-function ModalReserva({ isOpen, onClose, onAddReserva, currentProperty, reservaExistente = null }) {
-  const rooms = currentProperty?.rooms?.length ? currentProperty.rooms : defaultRooms;
-  const roomTypes = currentProperty?.roomTypes?.length ? currentProperty.roomTypes : defaultRoomTypes;
+function ModalReserva({ isOpen, onClose, onAddReserva, currentProperty, reservaExistente = null, presetRoom = null }) {
+  const rooms = currentProperty?.rooms || [];
+  const derivedRoomTypes = Array.from(new Set(rooms.map(room => room.Tipo || room.tipo).filter(Boolean))).map(name => ({ name, price: 0 }));
+  const roomTypes = currentProperty?.roomTypes?.length ? currentProperty.roomTypes : (derivedRoomTypes.length ? derivedRoomTypes : [{ name: "Habitación", price: 0 }]);
   const isEditMode = !!reservaExistente;
 
   const [formData, setFormData] = useState(() => ({
     cliente: "",
     email: "",
     telefono: "",
-    habs: rooms[0]?.id || "101",
+    habs: rooms[0]?.id || "",
     adultos: 1,
     menores: 0,
     checkIn: "",
     checkOut: "",
-    precioNoche: roomTypes[0]?.price || 150000,
+    precioNoche: roomTypes[0]?.price || 0,
     notas: ""
   }));
 
   useEffect(() => {
     if (!isOpen) return;
+    if (!currentProperty) return;
     
     if (isEditMode && reservaExistente) {
-      // Modo edición: cargar datos de la reserva existente
       setFormData({
         cliente: reservaExistente.cliente || "",
         email: reservaExistente.email || "",
         telefono: reservaExistente.telefono || "",
-        habs: reservaExistente.habs || rooms[0]?.id || "101",
+        habs: reservaExistente.habs || rooms[0]?.id || "",
         adultos: reservaExistente.adultos || 1,
         menores: reservaExistente.menores || 0,
         checkIn: reservaExistente.checkIn || "",
         checkOut: reservaExistente.checkOut || "",
-        precioNoche: reservaExistente.precioNoche || roomTypes[0]?.price || 150000,
+        precioNoche: reservaExistente.precioNoche || roomTypes[0]?.price || 0,
         notas: reservaExistente.notas || ""
       });
-    } else {
-      // Modo creación: limpiar formulario
+    } else if (presetRoom) {
       setFormData({
         cliente: "",
         email: "",
         telefono: "",
-        habs: rooms[0]?.id || "101",
+        habs: presetRoom.id,
         adultos: 1,
         menores: 0,
         checkIn: "",
         checkOut: "",
-        precioNoche: roomTypes[0]?.price || 150000,
+        precioNoche: roomTypes[0]?.price || 0,
+        notas: ""
+      });
+    } else {
+      setFormData({
+        cliente: "",
+        email: "",
+        telefono: "",
+        habs: rooms[0]?.id || "",
+        adultos: 1,
+        menores: 0,
+        checkIn: "",
+        checkOut: "",
+        precioNoche: roomTypes[0]?.price || 0,
         notas: ""
       });
     }
-  }, [isOpen, currentProperty, reservaExistente]);
+  }, [isOpen, currentProperty, reservaExistente, presetRoom]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !currentProperty) return null;
+  if (rooms.length === 0) {
+    return (
+      <div className="modal-overlay" style={{position:'fixed', top:0, left:0, width:'100%', height:'100%', background:'rgba(0,0,0,0.7)', display:'flex', justifyContent:'center', alignItems:'center', zIndex:3000}}>
+        <div className="modal-content" style={{background:'#fff', padding:'30px', borderRadius:'15px', width:'500px', textAlign:'center'}}>
+          <h2>No hay habitaciones disponibles</h2>
+          <p>Registra habitaciones en la propiedad antes de crear una reserva.</p>
+          <button onClick={onClose} style={{padding:'12px 20px', borderRadius:'8px', background:'#003399', color:'#fff', border:'none', cursor:'pointer'}}>Cerrar</button>
+        </div>
+      </div>
+    );
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -76,7 +87,7 @@ function ModalReserva({ isOpen, onClose, onAddReserva, currentProperty, reservaE
       if (name === "habs") {
         const selectedRoom = rooms.find(room => String(room.id) === String(value));
         if (selectedRoom) {
-          const selectedType = roomTypes.find(rt => rt.name === selectedRoom.tipo);
+          const selectedType = roomTypes.find(rt => rt.name === (selectedRoom.Tipo || selectedRoom.tipo));
           if (selectedType) {
             next.precioNoche = selectedType.price;
           }
@@ -148,7 +159,7 @@ function ModalReserva({ isOpen, onClose, onAddReserva, currentProperty, reservaE
             <select name="habs" value={formData.habs} onChange={handleChange} style={{width:'100%', padding:'10px', borderRadius:'8px', border:'1px solid #ddd'}}>
               {rooms.map(room => (
                 <option key={room.id} value={room.id}>
-                  {room.id} - {room.nombre} ({room.tipo})
+                  {room.numero || room.Numero || room.id} - {room.nombre || room.Nombre || room.numero || room.Numero} ({room.tipo || room.Tipo})
                 </option>
               ))}
             </select>

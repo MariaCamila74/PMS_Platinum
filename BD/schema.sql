@@ -1,11 +1,11 @@
--- Script DDL corregido para la base de datos PMS (SQL Server)
+-- Script DDL para la base de datos PMS (SQL Server)
 
 CREATE TABLE Propiedades (
   IdPropiedad INT IDENTITY(1,1) PRIMARY KEY,
   Nombre NVARCHAR(250) NOT NULL,
+  Direccion NVARCHAR(250) NOT NULL,
   Pais NVARCHAR(120) NULL,
   Moneda NVARCHAR(50) NULL,
-  ZonaHoraria NVARCHAR(100) NULL,
   Activa BIT NOT NULL DEFAULT 1,
   FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
 );
@@ -14,6 +14,10 @@ CREATE TABLE Habitaciones (
   IdHabitacion INT IDENTITY(1,1) PRIMARY KEY,
   IdPropiedad INT NOT NULL,
   Numero NVARCHAR(50) NOT NULL,
+  Nombre NVARCHAR(250) NULL,
+  Tipo NVARCHAR(120) NULL,
+  Capacidad INT NOT NULL DEFAULT 1,
+  Precio DECIMAL(18,2) NOT NULL DEFAULT 0,
   Piso NVARCHAR(50) NULL,
   EstadoActual NVARCHAR(50) NULL,
   Activa BIT NOT NULL DEFAULT 1,
@@ -28,6 +32,27 @@ CREATE TABLE Huespedes (
   Email NVARCHAR(200) NULL,
   Pais NVARCHAR(120) NULL,
   Idioma NVARCHAR(50) NULL
+);
+
+CREATE TABLE Usuarios (
+  IdUsuario INT IDENTITY(1,1) PRIMARY KEY,
+  Nombre NVARCHAR(250) NOT NULL,
+  Email NVARCHAR(200) NOT NULL,
+  Password NVARCHAR(250) NOT NULL,
+  Rol NVARCHAR(100) NOT NULL,
+  Permisos NVARCHAR(MAX) NULL,
+  Activo BIT NOT NULL DEFAULT 1,
+  FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+
+INSERT INTO Usuarios (Nombre, Email, Password, Rol, Permisos, Activo)
+VALUES (
+  N'Administrador Global',
+  N'admin@pms.com',
+  N'admin123',
+  N'administrador',
+  N'{"dashboard":true,"huespedes":true,"reservas":true,"plano":true,"caja":true,"facturas":true,"propiedades":true,"usuarios":true,"configuraciones":true}',
+  1
 );
 
 CREATE TABLE Reservas (

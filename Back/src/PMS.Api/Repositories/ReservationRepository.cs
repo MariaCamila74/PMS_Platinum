@@ -97,6 +97,84 @@ namespace PMS.Api.Repositories
             }
         }
 
+        public async Task<bool> UpdateAsync(Reservation reservation)
+        {
+            using var connection = _context.CreateConnection();
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                var sqlExisting = @"SELECT IdReserva, IdHuesped, IdHabitacion FROM Reservas WHERE IdReserva = @IdReserva";
+                var existing = await connection.QuerySingleOrDefaultAsync<Reservation>(sqlExisting, new { reservation.IdReserva }, transaction);
+                if (existing == null)
+                {
+                    transaction.Rollback();
+                    return false;
+                }
+
+                var idHabitacion = existing.IdHabitacion;
+                if (!string.IsNullOrWhiteSpace(reservation.Habs))
+                {
+                    var sqlGetHabitacion = "SELECT IdHabitacion FROM Habitaciones WHERE Numero = @Numero";
+                    var foundHabitacion = await connection.QueryFirstOrDefaultAsync<int>(
+                        sqlGetHabitacion,
+                        new { Numero = reservation.Habs },
+                        transaction
+                    );
+                    if (foundHabitacion > 0)
+                    {
+                        idHabitacion = foundHabitacion;
+                    }
+                }
+
+                var sqlUpdateReserva = @"
+                    UPDATE Reservas
+                    SET IdHabitacion = @IdHabitacion,
+                        CheckIn = @CheckIn,
+                        CheckOut = @CheckOut,
+                        Notas = @Notas,
+                        Estado = @Estado
+                    WHERE IdReserva = @IdReserva";
+
+                await connection.ExecuteAsync(sqlUpdateReserva, new
+                {
+                    reservation.IdReserva,
+                    IdHabitacion = idHabitacion,
+                    reservation.CheckIn,
+                    reservation.CheckOut,
+                    Notas = reservation.Notas ?? string.Empty,
+                    Estado = reservation.Estado ?? "Activa"
+                }, transaction);
+
+                if (!string.IsNullOrWhiteSpace(reservation.Email) || !string.IsNullOrWhiteSpace(reservation.Cliente) || !string.IsNullOrWhiteSpace(reservation.Telefono))
+                {
+                    var sqlUpdateHuesped = @"
+                        UPDATE Huespedes
+                        SET NombreCompleto = @Cliente,
+                            Email = @Email,
+                            Telefono = @Telefono
+                        WHERE IdHuesped = @IdHuesped";
+
+                    await connection.ExecuteAsync(sqlUpdateHuesped, new
+                    {
+                        reservation.Cliente,
+                        reservation.Email,
+                        reservation.Telefono,
+                        IdHuesped = existing.IdHuesped
+                    }, transaction);
+                }
+
+                transaction.Commit();
+                return true;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+
         public async Task<IEnumerable<Reservation>> GetAllAsync()
         {
             var sql = @"
@@ -114,7 +192,7 @@ namespace PMS.Api.Repositories
                     h.Email,
                     h.Telefono,
                     hab.Numero as Habs,
-                    0 as Noches,
+                    DATEDIFF(day, r.CheckIn, r.CheckOut) as Noches,
                     0 as Adultos,
                     0 as Menores,
                     0 as PrecioNoche,

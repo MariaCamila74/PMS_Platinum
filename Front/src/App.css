@@ -745,6 +745,95 @@ textarea.form-input{
   transition:.2s;
 }
 
+.property-card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:22px;
+  box-shadow:0 14px 40px rgba(15,23,42,.06);
+}
+
+.property-card-title{
+  margin:0 0 8px;
+  font-size:18px;
+  color:var(--primary);
+}
+
+.property-card-subtitle{
+  margin:0 0 16px;
+  color:var(--muted);
+  font-size:14px;
+}
+
+.property-card-roomtypes{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+
+.pill-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 12px;
+  background:#eff6ff;
+  border-radius:999px;
+  color:var(--primary);
+  font-size:13px;
+}
+
+.property-card-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:20px;
+}
+
+.btn-outline{
+  background:#fff;
+  color:var(--text);
+  border:1px solid var(--border);
+}
+
+.modal-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:22px 28px;
+  border-bottom:1px solid var(--border);
+  background:#f9fbff;
+}
+
+.modal-title{
+  margin:0;
+  font-size:20px;
+  color:var(--text);
+}
+
+.modal-close{
+  border:none;
+  background:transparent;
+  color:var(--muted);
+  font-size:24px;
+  line-height:1;
+  cursor:pointer;
+}
+
+.modal-body{
+  padding:24px 28px 30px;
+}
+
+.form-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+}
+
+.form-grid-full{
+  grid-column:1 / -1;
+}
+
 .btn-secondary:hover{
   background:#e5e7eb;
 }
