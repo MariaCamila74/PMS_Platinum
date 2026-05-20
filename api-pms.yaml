@@ -1,0 +1,30 @@
+openapi: 3.0.0
+info:
+  title: API Sistema de Gestión de Reservas (PMS)
+  version: 1.0.0
+  description: Documentación de endpoints para el Sistema de Gestión de Reservas.
+paths:
+  /huespedes:
+    post:
+      summary: Registrar un nuevo huésped
+      responses:
+        '201':
+          description: Huésped registrado exitosamente
+  /habitaciones:
+    get:
+      summary: Consultar habitaciones
+      responses:
+        '200':
+          description: Lista de habitaciones obtenida
+  /reservas:
+    post:
+      summary: Crear una reserva
+      responses:
+        '201':
+          description: Reserva creada con fechas de check-in y check-out
+  /facturas:
+    post:
+      summary: Generar factura
+      responses:
+        '201':
+          description: Factura vinculada a reserva y pago generada
