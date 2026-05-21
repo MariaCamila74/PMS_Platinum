@@ -370,184 +370,229 @@ const updateProperty = async () => {
       setCreateStatus("error");
     }
   };
+const saveProperty = async () => {
+  if (editingProperty) {
+    return updateProperty();
+  }
 
-  const saveProperty = async () => {
-    if (editingProperty) {
-      return updateProperty();
-    }
+  if (!newProperty.name || !newProperty.address) {
+    setCreateError("Completa nombre y dirección");
+    return;
+  }
 
-    if (
-      !newProperty.name ||
-      !newProperty.address
-    ) {
-      setCreateError(
-        "Completa nombre y dirección"
+  setCreateError(null);
+  setCreateStatus("loading");
+
+  try {
+    const payload = {
+      Nombre: newProperty.name,
+      Direccion: newProperty.address,
+      Pais: newProperty.country,
+      Moneda: newProperty.currency,
+      Activa: true
+    };
+
+    console.log("=== ENVIANDO PROPIEDAD ===");
+    console.log(payload);
+
+    const response = await fetch(
+      `${API_BASE_URL}/propiedades`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      }
+    );
+
+    console.log("STATUS:", response.status);
+
+    const responseText = await response.text();
+
+    console.log("RESPUESTA:", responseText);
+
+    if (!response.ok) {
+      throw new Error(
+        responseText || "Error del servidor"
       );
-      return;
     }
 
-    setCreateError(null);
-    setCreateStatus("loading");
+    let createdProperty = null;
 
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/propiedades`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json"
-          },
-          body: JSON.stringify({
-            Nombre: newProperty.name,
-            Direccion: newProperty.address,
-            Pais: newProperty.country,
-            Moneda: newProperty.currency,
-            Activa: true
-          })
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          "No se pudo crear la propiedad"
-        );
-      }
-
-      await fetchProperties();
-      setNewProperty({
-        name: "",
-        address: "",
-        country: "",
-        currency: ""
-      });
-      setIsModalOpen(false);
-      setCreateStatus("success");
-    } catch (error) {
-      console.warn(error);
-      setCreateError(
-        "Error al crear la propiedad"
-      );
-      setCreateStatus("error");
+      createdProperty = JSON.parse(responseText);
+    } catch {
+      createdProperty = {
+        id: Date.now(),
+        ...payload
+      };
     }
-  };
+
+    const normalized = {
+      id:
+        createdProperty.idPropiedad ||
+        createdProperty.IdPropiedad ||
+        createdProperty.id ||
+        Date.now(),
+
+      name:
+        createdProperty.nombre ||
+        createdProperty.Nombre ||
+        newProperty.name,
+
+      address:
+        createdProperty.direccion ||
+        createdProperty.Direccion ||
+        newProperty.address,
+
+      country:
+        createdProperty.pais ||
+        createdProperty.Pais ||
+        newProperty.country,
+
+      currency:
+        createdProperty.moneda ||
+        createdProperty.Moneda ||
+        newProperty.currency,
+
+      rooms: [],
+      roomTypes: [],
+      activa: true
+    };
+
+    setProperties(prev => [
+      ...prev,
+      normalized
+    ]);
+
+    setNewProperty({
+      name: "",
+      address: "",
+      country: "",
+      currency: ""
+    });
+
+    setIsModalOpen(false);
+
+    setCreateStatus("success");
+
+  } catch (error) {
+
+    console.error(
+      "ERROR COMPLETO:",
+      error
+    );
+
+    setCreateError(
+      "Error: " + error.message
+    );
+
+    setCreateStatus("error");
+  }
+};
 
     const addRoom = async () => {
-      if (
-        !newRoom.id ||
-        !newRoom.nombre ||
-        !newRoom.tipo ||
-        !selectedProperty
-      ) {
-        return;
-      }
 
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/habitaciones`,
-          {
-            method: "POST",
+  if (
+    !newRoom.id ||
+    !newRoom.nombre ||
+    !newRoom.tipo ||
+    !selectedProperty
+  ) {
+    return;
+  }
 
-            headers: {
-              "Content-Type":
-                "application/json"
-            },
+  try {
 
-            body: JSON.stringify({
-              idPropiedad:
-                selectedProperty.id,
+    const payload = {
 
-              numero: newRoom.id,
+      IdPropiedad:
+      selectedProperty.id,
 
-              nombre: newRoom.nombre,
+      Numero:
+      newRoom.id,
 
-              tipo: newRoom.tipo,
+      Nombre:
+      newRoom.nombre,
 
-              capacidad: newRoom.capacity,
+      Tipo:
+      newRoom.tipo,
 
-              precio: newRoom.price,
+      Capacidad:
+      Number(newRoom.capacity),
 
-              piso: "1",
+      Precio:
+      Number(newRoom.price),
 
-              estadoActual:
-                "Disponible",
+      Piso:
+      "1",
 
-              activa: true
-            })
-          }
-        );
+      EstadoActual:
+      "Disponible",
 
-        if (!response.ok) {
-          throw new Error(
-            "No se pudo crear habitación"
-          );
-        }
-
-        const created =
-          await response.json();
-
-        const room = {
-          ...created,
-
-          id:
-            created.idHabitacion ||
-            created.IdHabitacion ||
-            created.id,
-
-          numero:
-            created.numero ||
-            created.Numero ||
-            newRoom.id,
-
-          tipo:
-            created.tipo ||
-            created.Tipo ||
-            newRoom.tipo,
-
-          nombre: newRoom.nombre
-        };
-
-        const updatedRooms = [
-          ...(selectedProperty.rooms || []),
-          room
-        ];
-        const roomTypes = getRoomTypesFromRooms(updatedRooms);
-
-        const updatedProperties = properties.map((prop) => {
-          if (prop.id === selectedProperty.id) {
-            return {
-              ...prop,
-              rooms: updatedRooms,
-              roomTypes
-            };
-          }
-
-          return prop;
-        });
-
-        setProperties(updatedProperties);
-
-        setSelectedProperty((prev) =>
-          prev
-            ? {
-                ...prev,
-                rooms: updatedRooms,
-                roomTypes
-              }
-            : prev
-        );
-
-        setNewRoom({
-          id: "",
-          nombre: "",
-          tipo: "",
-          capacity: 1,
-          price: 0
-        });
-      } catch (error) {
-        console.warn(error);
-      }
+      Activa:
+      true
     };
+
+    console.log(
+      "ENVIANDO HABITACION:",
+      payload
+    );
+
+    const response =
+    await fetch(
+      `${API_BASE_URL}/habitaciones`,
+      {
+        method:"POST",
+
+        headers:{
+          "Content-Type":
+          "application/json"
+        },
+
+        body:
+        JSON.stringify(payload)
+      }
+    );
+
+    if(!response.ok){
+
+      const txt =
+      await response.text();
+
+      throw new Error(txt);
+    }
+
+    const created =
+    await response.json();
+
+    console.log(
+      "CREADA:",
+      created
+    );
+
+    await fetchProperties();
+
+    setNewRoom({
+      id:"",
+      nombre:"",
+      tipo:"",
+      capacity:1,
+      price:0
+    });
+
+    setIsRoomModalOpen(false);
+
+  }
+  catch(error){
+
+    console.error(
+      "ERROR HABITACION:",
+      error
+    );
+  }
+};
 
     return (
       <div className="panel">
@@ -773,6 +818,104 @@ const updateProperty = async () => {
             </div>
           </div>
         )}
+
+        {isRoomModalOpen && (
+  <div className="modal-overlay">
+    <div className="modal-content">
+
+      <div className="modal-header">
+
+        <h3 className="modal-title">
+          Habitaciones - {selectedProperty?.name}
+        </h3>
+
+        <button
+          className="modal-close"
+          onClick={() =>
+            setIsRoomModalOpen(false)
+          }
+        >
+          ×
+        </button>
+
+      </div>
+
+      <div className="modal-body">
+        <label>Número de Habitación</label>
+        <input
+          className="form-input"
+          placeholder="Número"
+          value={newRoom.id}
+          onChange={(e)=>
+          setNewRoom(prev=>({
+            ...prev,
+            id:e.target.value
+          }))
+          }
+        />
+        <label>Nombre de Habitación</label>
+        <input
+          className="form-input"
+          placeholder="Nombre"
+          value={newRoom.nombre}
+          onChange={(e)=>
+          setNewRoom(prev=>({
+            ...prev,
+            nombre:e.target.value
+          }))
+          }
+        />
+        <label>Tipo de Habitación</label>
+        <input
+          className="form-input"
+          placeholder="Tipo"
+          value={newRoom.tipo}
+          onChange={(e)=>
+          setNewRoom(prev=>({
+            ...prev,
+            tipo:e.target.value
+          }))
+          }
+        />
+        <label>Capacidad</label>
+        <input
+          type="number"
+          className="form-input"
+          placeholder="Capacidad"
+          value={newRoom.capacity}
+          onChange={(e)=>
+          setNewRoom(prev=>({
+            ...prev,
+            capacity:e.target.value
+          }))
+          }
+        />
+        <label>Precio</label>
+        <input
+          type="number"
+          className="form-input"
+          placeholder="Precio"
+          value={newRoom.price}
+          onChange={(e)=>
+          setNewRoom(prev=>({
+            ...prev,
+            price:e.target.value
+          }))
+          }
+        />
+
+        <button
+          className="main-btn"
+          onClick={addRoom}
+        >
+          Guardar habitación
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+)}
       </div>
     );
   }

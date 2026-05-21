@@ -6,51 +6,52 @@ namespace PMS.Api.Controllers
 {
     [ApiController]
     [Route("reservas")]
-    public class ReservationsController : ControllerBase
+    public class ReservationController
+        : ControllerBase
     {
         private readonly IReservationRepository _repo;
-        public ReservationsController(IReservationRepository repo)
+
+        public ReservationController(
+            IReservationRepository repo
+        )
         {
-            _repo = repo;
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Reservation reservation)
-        {
-            reservation.FechaRegistro = DateTime.UtcNow;
-            var id = await _repo.CreateAsync(reservation);
-            reservation.Id = id;
-            return CreatedAtAction(nameof(GetAll), new { id }, reservation);
-        }
-
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] Reservation reservation)
-        {
-            if (reservation == null)
-            {
-                return BadRequest();
-            }
-
-            if (reservation.Id == 0)
-            {
-                reservation.Id = id;
-                reservation.IdReserva = id;
-            }
-            else if (reservation.Id != id)
-            {
-                return BadRequest();
-            }
-
-            var updated = await _repo.UpdateAsync(reservation);
-            if (!updated) return NotFound();
-            return NoContent();
+            _repo=repo;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> Get()
         {
-            var list = await _repo.GetAllAsync();
-            return Ok(list);
+            var data=
+            await _repo.GetAllAsync();
+
+            return Ok(data);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult>
+        Create(
+            [FromBody]
+            Reservation reservation
+        )
+        {
+            if(
+                reservation.IdHuesped<=0 ||
+                reservation.IdHabitacion<=0
+            )
+            {
+                return BadRequest(
+                    "Datos inválidos"
+                );
+            }
+
+            var id=
+            await _repo.CreateAsync(
+                reservation
+            );
+
+            reservation.IdReserva=id;
+
+            return Ok(reservation);
         }
     }
 }

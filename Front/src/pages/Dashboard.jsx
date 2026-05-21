@@ -5,7 +5,7 @@ import ReporteHab from "../components/ReporteHab";
 import PlanoOcupacion from "../components/PlanoOcupacion";
 import PaymentsList from "../components/PaymentsList";
 import PropertiesList from "../components/PropertiesList";
-import ModalReserva from "../components/ModalReserva";
+import Reservas from "./Reservas";
 import Propiedades from "../components/Propiedades";
 import Usuarios from "../components/Usuarios";
 import Configuraciones from "../components/Configuraciones";
@@ -39,31 +39,32 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
     return stored ? JSON.parse(stored) : [];
   });
 
-  useEffect(() => {
-    const fetchReservas = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/reservas`);
-        if (!response.ok) return;
-        const data = await response.json();
-        if (Array.isArray(data)) {
-          setListaReservas(data.map(item => ({
-            ...item,
-            id: item.id || item.idReserva || item.IdReserva || Date.now(),
-            cliente: item.cliente || item.Cliente || "",
-            email: item.email || item.Email || "",
-            telefono: item.telefono || item.Telefono || "",
-            habs: item.habs || item.Habs || item.Habs || "",
-            checkIn: item.checkIn?.split?.('T')[0] || item.CheckIn?.split?.('T')[0] || item.CheckIn || "",
-            checkOut: item.checkOut?.split?.('T')[0] || item.CheckOut?.split?.('T')[0] || item.CheckOut || "",
-            notas: item.notas || item.Notas || "",
-            estado: item.estado || item.Estado || ""
-          })));
-        }
-      } catch (error) {
-        console.warn("No fue posible cargar reservas desde la API:", error);
+  // Función para recargar reservas desde los componentes hijos
+  const fetchReservas = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/reservas`);
+      if (!response.ok) return;
+      const data = await response.json();
+      if (Array.isArray(data)) {
+        setListaReservas(data.map(item => ({
+          ...item,
+          id: item.id || item.idReserva || item.IdReserva || Date.now(),
+          cliente: item.cliente || item.Cliente || `Huésped ID: ${item.idHuesped}`,
+          email: item.email || item.Email || "",
+          telefono: item.telefono || item.Telefono || "",
+          habs: item.habs || item.Habs || item.idHabitacion || "",
+          checkIn: item.checkIn?.split?.('T')[0] || item.CheckIn?.split?.('T')[0] || item.CheckIn || "",
+          checkOut: item.checkOut?.split?.('T')[0] || item.CheckOut?.split?.('T')[0] || item.CheckOut || "",
+          notas: item.notas || item.Notas || "",
+          estado: item.estado || item.Estado || ""
+        })));
       }
-    };
+    } catch (error) {
+      console.warn("No fue posible cargar reservas desde la API:", error);
+    }
+  };
 
+  useEffect(() => {
     fetchReservas();
   }, [API_BASE_URL]);
 
@@ -121,80 +122,6 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
     return nombre.includes(searchTerm.toLowerCase()) || email.includes(searchTerm.toLowerCase());
   });
 
-  // --- FUNCIONES DE ACCIÓN ACTUALIZADAS ---
-  const agregarReserva = async (nuevaReserva) => {
-    const isEdit = reservaSeleccionada && nuevaReserva.id === reservaSeleccionada.id;
-    const reservaConId = isEdit ? nuevaReserva : { ...nuevaReserva, id: Date.now() };
-
-    try {
-      const method = isEdit ? "PUT" : "POST";
-      const endpoint = isEdit ? `${API_BASE_URL}/reservas/${nuevaReserva.id}` : `${API_BASE_URL}/reservas`;
-      
-      const response = await fetch(endpoint, {
-        method: method,
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          ...nuevaReserva,
-          PrecioNoche: nuevaReserva.precioNoche,
-          Total: nuevaReserva.total,
-          CheckIn: nuevaReserva.checkIn,
-          CheckOut: nuevaReserva.checkOut,
-          FechaRegistro: new Date().toISOString()
-        })
-      });
-
-      if (response.ok) {
-        const created = await response.json();
-        if (isEdit) {
-          // Actualizar en la lista
-          setListaReservas(listaReservas.map(r => r.id === nuevaReserva.id ? { ...nuevaReserva, id: created.id || nuevaReserva.id } : r));
-        } else {
-          // Agregar a la lista
-          setListaReservas([...listaReservas, { ...nuevaReserva, id: created.id || reservaConId.id }]);
-        }
-      } else {
-        console.warn("Error al guardar reserva en el API, se guarda localmente.");
-        if (isEdit) {
-          setListaReservas(listaReservas.map(r => r.id === nuevaReserva.id ? nuevaReserva : r));
-        } else {
-          setListaReservas([...listaReservas, reservaConId]);
-        }
-      }
-    } catch (error) {
-      console.warn("API de reservas no disponible, guardando localmente.", error);
-      if (isEdit) {
-        setListaReservas(listaReservas.map(r => r.id === nuevaReserva.id ? nuevaReserva : r));
-      } else {
-        setListaReservas([...listaReservas, reservaConId]);
-      }
-    }
-
-    if (!isEdit) {
-      const nuevoMov = {
-        id: Date.now() + 1,
-        desc: `Reserva Hab ${nuevaReserva.habs} - ${nuevaReserva.cliente}`,
-        tipo: "Ingreso",
-        metodo: "Efectivo",
-        valor: nuevaReserva.total,
-        hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      };
-      setMovimientos([nuevoMov, ...movimientos]);
-
-      const nuevaFac = {
-        id: Date.now() + 2,
-        cliente: nuevaReserva.cliente,
-        nit: "Pendiente",
-        numFactura: `FAC-00${facturasGeneradas.length + 1}`,
-        metodo: "Efectivo",
-        valor: nuevaReserva.total,
-        fecha: nuevaReserva.checkIn
-      };
-      setFacturasGeneradas([nuevaFac, ...facturasGeneradas]);
-    }
-  };
-
   const agregarMovimiento = (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
@@ -224,7 +151,6 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
     };
     setFacturasGeneradas([nuevaFac, ...facturasGeneradas]);
     
-    // Al generar factura manual también entra a caja
     const autoMov = {
       id: Date.now() + 1,
       desc: `Factura ${nuevaFac.numFactura} - ${nuevaFac.cliente}`,
@@ -307,9 +233,9 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
         <tbody>
           {filteredHuespedes.map(h => (
             <tr key={h.id} style={{borderBottom: '1px solid #eee'}}>
-              <td style={{padding: '12px'}}><strong>{h.nombre || h.Nombre}</strong></td>
-              <td>{(h.email || h.Email) || 'N/A'}<br/><small>{(h.telefono || h.Telefono) || 'S/T'}</small></td>
-              <td>{h.telefono || h.telefono || 'S/T'}</td>
+              <td style={{padding: '12px'}}><strong>{h.nombre}</strong></td>
+              <td>{h.email || 'N/A'}<br/><small>{h.telefono || 'S/T'}</small></td>
+              <td>{h.telefono || 'S/T'}</td>
               <td><button style={{padding: '5px 10px', borderRadius: '5px', border: '1px solid #ddd', background: '#fff', cursor: 'pointer'}}>Ver Perfil</button></td>
             </tr>
           ))}
@@ -321,38 +247,55 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
   const renderMainPanel = () => {
     if (activeItem === "plano") return <PlanoOcupacion onOpenModal={(room) => { setReservaSeleccionada(null); setPresetRoom(room || null); setIsModalOpen(true); }} onSelectReserva={(res) => { setReservaSeleccionada(res); setPresetRoom(null); setIsModalOpen(true); }} reservas={listaReservas} habitaciones={activeProperty?.rooms || []} />;
     
-    if (activeItem === "reservas") return (
-      <div className="panel">
-        <h3 className="panel-title">Informe Detallado de Reservas</h3>
-        <table style={{width: '100%', marginTop: '20px', borderCollapse: 'collapse', fontSize: '14px'}}>
-          <thead>
-            <tr style={{textAlign: 'left', borderBottom: '2px solid #eee', color: '#666'}}>
-              <th style={{padding:'12px'}}>Huésped / Contacto</th>
-              <th>Hab.</th>
-              <th>Estancia</th>
-              <th>Pers.</th>
-              <th>Precio Noche</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {listaReservas.map(res => (
-              <tr key={res.id} style={{borderBottom: '1px solid #eee'}}>
-                <td style={{padding:'12px'}}>
-                  <strong>{res.cliente}</strong><br/>
-                  <small style={{color: '#888'}}>{res.email}</small>
-                </td>
-                <td><span style={{background: '#f0f4ff', padding: '2px 8px', borderRadius: '4px'}}>{res.habs}</span></td>
-                <td>{res.noches} nts <br/> <small>{res.checkIn} / {res.checkOut}</small></td>
-                <td>{res.adultos}A + {res.menores}N</td>
-                <td>${(res.precioNoche || 0).toLocaleString()}</td>
-                <td style={{fontWeight:'bold', color: '#003399'}}>${res.total.toLocaleString()}</td>
+    if (activeItem === "reservas") {
+      return (
+        <div className="panel">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+            <div>
+              <h3 className="panel-title">Informe Detallado de Reservas Real</h3>
+              <p className="panel-subtitle">Historial conectado a SQL Server</p>
+            </div>
+            <button className="btn-primary" onClick={() => setIsModalOpen(true)} style={{backgroundColor: '#003399', color: '#fff', padding: '10px 20px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight:'bold'}}>+ Nueva Reserva</button>
+          </div>
+          <table style={{width: '100%', marginTop: '20px', borderCollapse: 'collapse', fontSize: '14px'}}>
+            <thead>
+              <tr style={{textAlign: 'left', borderBottom: '2px solid #eee', color: '#666'}}>
+                <th style={{padding:'12px'}}>ID Reserva</th>
+                <th>ID Huésped</th>
+                <th>ID Habitación</th>
+                <th>Check-In</th>
+                <th>Check-Out</th>
+                <th>Código Reserva</th>
+                <th>Estado</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
+            </thead>
+            <tbody>
+              {listaReservas.length === 0 ? (
+                <tr>
+                  <td colSpan="7" style={{ textAlign: "center", padding: "20px", color: "#999" }}>No hay reservas registradas en la base de datos.</td>
+                </tr>
+              ) : (
+                listaReservas.map(res => (
+                  <tr key={res.id} style={{borderBottom: '1px solid #eee'}}>
+                    <td style={{padding:'12px'}}><strong>{res.idReserva || res.id}</strong></td>
+                    <td>{res.idHuesped}</td>
+                    <td><span style={{background: '#f0f4ff', padding: '2px 8px', borderRadius: '4px'}}>{res.idHabitacion || res.habs}</span></td>
+                    <td>{res.checkIn}</td>
+                    <td>{res.checkOut}</td>
+                    <td style={{fontWeight: '500'}}>{res.numeroReserva}</td>
+                    <td>
+                      <span style={{padding: '3px 8px', borderRadius: '4px', background: res.estado === 'Confirmada' ? '#d4edda' : '#fff3cd', color: res.estado === 'Confirmada' ? '#155724' : '#856404'}}>
+                        {res.estado || "Confirmada"}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
 
     if (activeItem === "caja") return renderCajaDiaria();
 
@@ -383,7 +326,8 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
     if (activeItem === "propiedades") return <Propiedades properties={properties} setProperties={setProperties} currentProperty={currentProperty} setCurrentProperty={setCurrentProperty} />;
     if (activeItem === "usuarios") return <Usuarios users={users} setUsers={setUsers} />;
     if (activeItem === "configuraciones") return <Configuraciones user={user} users={users} setUsers={setUsers} />;
-    return <ReporteHab onOpenModal={() => setIsModalOpen(true)} reservas={listaReservas} habitaciones={currentProperty?.rooms || []} />;
+    
+    return <ReporteHab onOpenModal={() => setIsModalOpen(true)} reservas={listaReservas} habitaciones={activeProperty?.rooms || []} />;
   };
 
   return (
@@ -399,7 +343,7 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
       <main className="layout-main">
         <div className="navbar-container" style={{padding: '20px', background: '#fff', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
             <div>
-                <h1 style={{fontSize: '1.5rem', margin: 0}}>{activeItem === "dashboard" ? `Dashboard - ${currentProperty?.name || "Hotel Platimun"}` : activeItem.toUpperCase()}</h1>
+                <h1 style={{fontSize: '1.5rem', margin: 0}}>{activeItem === "dashboard" ? `Dashboard - ${currentProperty?.name || "Hotel Platinum"}` : activeItem.toUpperCase()}</h1>
                 <small style={{color: '#999'}}>24 Abril 2026</small>
             </div>
             <div style={{display: 'flex', gap: '15px', alignItems: 'center'}}>
@@ -518,13 +462,12 @@ function Dashboard({ user, onLogout, properties, setProperties, currentProperty,
         </div>
       )}
 
-      <ModalReserva
-        isOpen={isModalOpen}
-        onClose={() => { setIsModalOpen(false); setReservaSeleccionada(null); setPresetRoom(null); }}
-        onAddReserva={agregarReserva}
-        currentProperty={activeProperty}
-        reservaExistente={reservaSeleccionada}
-        presetRoom={presetRoom}
+      {/* COMPONENTE MODAL DE RESERVAS REAL CONECTADO */}
+      <Reservas 
+        isOpen={isModalOpen} 
+        onClose={() => { setIsModalOpen(false); fetchReservas(); }} 
+        huespedes={listaHuespedes} 
+        habitaciones={activeProperty?.rooms || []}
       />
     </div>
   );

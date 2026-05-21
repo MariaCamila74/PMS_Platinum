@@ -22,3 +22,49 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# ======================
+# .NET / Visual Studio
+# ======================
+
+bin/
+obj/
+.vs/
+
+*.dll
+*.exe
+*.pdb
+*.cache
+
+Back/src/PMS.Api/bin/
+Back/src/PMS.Api/obj/
+Back/src/PMS.Api/.vs/
+
+# Logs
+logs
+*.log
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Visual Studio
+.vs/
+.vscode/
+.idea/
+
+# .NET
+bin/
+obj/
+
+# archivos locales
+Properties/launchSettings.json
+
+# Sistema
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -9,43 +9,93 @@ namespace PMS.Api.Repositories
     {
         private readonly DapperContext _context;
 
-        public RoomRepository(DapperContext context)
+        public RoomRepository(
+            DapperContext context)
         {
             _context = context;
         }
 
         public async Task<int> CreateAsync(Room room)
         {
-            var sql = @"
-                INSERT INTO Habitaciones (IdPropiedad, Numero, Nombre, Tipo, Capacidad, Precio, Piso, EstadoActual, Activa)
-                VALUES (@IdPropiedad, @Numero, @Nombre, @Tipo, @Capacidad, @Precio, @Piso, @EstadoActual, @Activa);
-                SELECT CAST(SCOPE_IDENTITY() AS int);";
+            var sql=@"
+            INSERT INTO Habitaciones
+            (
+                IdPropiedad,
+                Numero,
+                Nombre,
+                Tipo,
+                Capacidad,
+                Precio,
+                Piso,
+                EstadoActual,
+                Activa
+            )
 
-            using var connection = _context.CreateConnection();
-            return await connection.QuerySingleAsync<int>(sql, room);
+            VALUES
+            (
+                @IdPropiedad,
+                @Numero,
+                @Nombre,
+                @Tipo,
+                @Capacidad,
+                @Precio,
+                @Piso,
+                @EstadoActual,
+                @Activa
+            );
+
+            SELECT CAST(
+            SCOPE_IDENTITY()
+            as int)";
+
+            using var connection=
+            _context.CreateConnection();
+
+            return await connection
+            .QuerySingleAsync<int>(
+            sql,
+            room);
         }
 
-        public async Task<IEnumerable<Room>> GetByPropertyAsync(int idPropiedad)
+        public async Task<IEnumerable<Room>>
+        GetByPropertyAsync(
+        int idPropiedad)
         {
-            var sql = @"SELECT IdHabitacion, IdPropiedad, Numero, Nombre, Tipo, Capacidad, Precio, Piso, EstadoActual, Activa FROM Habitaciones WHERE IdPropiedad = @IdPropiedad ORDER BY Numero";
-            using var connection = _context.CreateConnection();
-            return await connection.QueryAsync<Room>(sql, new { IdPropiedad = idPropiedad });
+            var sql=@"
+            SELECT *
+            FROM Habitaciones
+            WHERE IdPropiedad=
+            @IdPropiedad";
+
+            using var connection=
+            _context.CreateConnection();
+
+            return await connection
+            .QueryAsync<Room>(
+            sql,
+            new
+            {
+                IdPropiedad=idPropiedad
+            });
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<Room?>
+        GetByIdAsync(int id)
         {
-            var sql = @"DELETE FROM Habitaciones WHERE IdHabitacion = @IdHabitacion";
-            using var connection = _context.CreateConnection();
-            var affected = await connection.ExecuteAsync(sql, new { IdHabitacion = id });
-            return affected > 0;
-        }
+            var sql=@"
+            SELECT *
+            FROM Habitaciones
+            WHERE IdHabitacion=
+            @Id";
 
-        public async Task<bool> UpdateEstadoAsync(int id, string estadoActual)
-        {
-            var sql = @"UPDATE Habitaciones SET EstadoActual = @EstadoActual WHERE IdHabitacion = @IdHabitacion";
-            using var connection = _context.CreateConnection();
-            var affected = await connection.ExecuteAsync(sql, new { IdHabitacion = id, EstadoActual = estadoActual });
-            return affected > 0;
+            using var connection=
+            _context.CreateConnection();
+
+            return await connection
+            .QuerySingleOrDefaultAsync<Room>(
+                sql,
+                new { Id=id }
+            );
         }
     }
 }

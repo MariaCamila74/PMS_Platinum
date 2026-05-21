@@ -8,49 +8,44 @@ namespace PMS.Api.Controllers
     [Route("habitaciones")]
     public class RoomsController : ControllerBase
     {
-        private readonly IRoomRepository _roomRepository;
+        private readonly IRoomRepository _repository;
 
-        public RoomsController(IRoomRepository roomRepository)
+        public RoomsController(
+            IRoomRepository repository)
         {
-            _roomRepository = roomRepository;
+            _repository=repository;
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetByProperty([FromQuery] int idPropiedad)
+        public async Task<IActionResult>
+        GetByProperty(
+        int idPropiedad)
         {
-            if (idPropiedad <= 0) return BadRequest("idPropiedad es requerido");
-            var rooms = await _roomRepository.GetByPropertyAsync(idPropiedad);
+            var rooms=
+            await _repository
+            .GetByPropertyAsync(
+            idPropiedad);
+
             return Ok(rooms);
         }
 
+
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Room room)
+        public async Task<IActionResult>
+        Create(
+        [FromBody]
+        Room room)
         {
-            if (room == null) return BadRequest();
-            var id = await _roomRepository.CreateAsync(room);
-            room.IdHabitacion = id;
-            return CreatedAtAction(nameof(GetByProperty), new { idPropiedad = room.IdPropiedad }, room);
-        }
-
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var deleted = await _roomRepository.DeleteAsync(id);
-            if (!deleted) return NotFound();
-            return NoContent();
-        }
-
-        [HttpPatch("{id:int}/estado")]
-        public async Task<IActionResult> UpdateEstado(int id, [FromBody] Room room)
-        {
-            if (room == null || string.IsNullOrWhiteSpace(room.EstadoActual))
-            {
+            if(room==null)
                 return BadRequest();
-            }
 
-            var updated = await _roomRepository.UpdateEstadoAsync(id, room.EstadoActual);
-            if (!updated) return NotFound();
-            return NoContent();
+            var id=
+            await _repository
+            .CreateAsync(room);
+
+            room.IdHabitacion=id;
+
+            return Ok(room);
         }
     }
 }
